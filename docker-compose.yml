@@ -115,8 +115,13 @@ services:
       PORT: "3001"
       BFF_INTERNAL_URL: http://bff-gateway:3000
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key}
-      # "fallback": parser por reglas. "llm": Claude (necesita ANTHROPIC_API_KEY)
+      # "fallback": parser por reglas. "llm": el LLM de LLM_PROVIDER (si falla, cae a las reglas)
       LLM_MODE: ${LLM_MODE:-fallback}
+      # "groq" (plan gratuito, necesita GROQ_API_KEY) o "anthropic" (necesita ANTHROPIC_API_KEY)
+      LLM_PROVIDER: ${LLM_PROVIDER:-groq}
+      # Vacío = el modelo por defecto del proveedor (groq: openai/gpt-oss-120b)
+      LLM_MODEL: ${LLM_MODEL:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     restart: unless-stopped
 

@@ -110,24 +110,43 @@ Cada `port-forward` queda conectado a un pod: si ese pod se reemplaza (por ejemp
 
 ### Secretos
 
-El Secret `quadracount-secrets` **no está en el repo**. Lo crea `scripts/create-secret.sh` con contraseñas aleatorias (MongoDB, RabbitMQ, `JWT_SECRET`, `INTERNAL_API_KEY` y, si se define la variable, `ANTHROPIC_API_KEY`). Cada uno tiene sus propias contraseñas en su cluster.
+El Secret `quadracount-secrets` **no está en el repo**. Lo crea `scripts/create-secret.sh` con contraseñas aleatorias (MongoDB, RabbitMQ, `JWT_SECRET`, `INTERNAL_API_KEY` y, si se definen las variables, `GROQ_API_KEY` y `ANTHROPIC_API_KEY`). Cada uno tiene sus propias contraseñas en su cluster.
 
 - En Kubernetes, MongoDB **sí tiene contraseña** (a diferencia del compose). Los servicios arman su `MONGO_URL` con el usuario y la contraseña del Secret.
 - Usuario de RabbitMQ: `quadra`. Contraseña: `kubectl get secret quadracount-secrets -n quadracount -o jsonpath='{.data.RABBITMQ_PASSWORD}' | base64 -d`
 - El script no reemplaza un Secret existente, porque MongoDB crea su usuario solo la primera vez. Para empezar de cero: `kubectl delete namespace quadracount` (borra también los datos).
+
+### LLM del mcp-server
+
+Por defecto el mcp-server usa el parser por reglas (`LLM_MODE=fallback`), que no necesita ninguna key. Para que interprete el texto un LLM, como pide el requisito del MCP, se usa **Groq** (plan gratuito, modelo `openai/gpt-oss-120b`):
+
+1. Crear una cuenta gratis en https://console.groq.com y generar una API key.
+2. Agregarla a `infra-k8s/.env` (no se commitea): `GROQ_API_KEY=gsk_...`
+3. Con el cluster corriendo, desde `infra-k8s`:
+
+```bash
+./scripts/enable-llm.sh        # activa Groq: guarda la key en el Secret y reinicia el mcp-server
+./scripts/enable-llm.sh off    # vuelve al parser por reglas
+```
+
+El plan gratuito de Groq permite unos 8.000 tokens por minuto: cada texto tarda 1 a 3 segundos, pero si se interpretan muchos seguidos (más de 5 o 6 en un minuto), Groq pide esperar unos segundos y el mcp-server reintenta solo. En la demo basta con no encadenar textos.
+
+Para comprobar quién interpretó cada texto: `kubectl logs deploy/mcp-server -n quadracount -f`. Debe decir `Borrador generado por el LLM (groq/openai/gpt-oss-120b)`. Si el LLM falla o tarda más de 45 s, dice `se usa el parser por reglas` y el borrador sale igual.
+
+Con Docker Compose basta con poner en `.env` `LLM_MODE=llm` y `GROQ_API_KEY=...`, y ejecutar `docker compose up -d mcp-server`. También se puede usar Claude con `LLM_PROVIDER=anthropic` y `ANTHROPIC_API_KEY`.
 
 ### Qué hay en `k8s/`
 
 | Archivo | Contenido |
 |---|---|
 | `00-namespace.yaml` | Namespace `quadracount` |
-| `10-configmap.yaml` | URLs entre servicios, `SEED_DEMO`, `CORS_ORIGINS`, `LLM_MODE` |
+| `10-configmap.yaml` | URLs entre servicios, `SEED_DEMO`, `CORS_ORIGINS`, `LLM_MODE`, `LLM_PROVIDER` |
 | `20-mongodb.yaml` | StatefulSet con PVC de 1 Gi y Service headless |
 | `21-rabbitmq.yaml` | StatefulSet con PVC (los mensajes pendientes sobreviven a un reinicio) |
 | `30-groups-service.yaml`, `31-balances-service.yaml` | Deployment + Service, con probes gRPC nativos (`grpc.health.v1`) |
 | `32-activity-service.yaml` | Deployment sin Service (no expone puertos, solo usa RabbitMQ) |
 | `40-bff-gateway.yaml` | Deployment + Service (puerto 3000) |
-| `41-mcp-server.yaml` | Con `replicas: 0` hasta la Fase 5 |
+| `41-mcp-server.yaml` | Deployment + Service (puerto 3001), probes HTTP en `/health` |
 | `50-frontend-app.yaml` | Deployment + Service (nginx, puerto 80) |
 
 Los archivos llevan un número porque `kubectl apply -f k8s/` los aplica en orden alfabético.

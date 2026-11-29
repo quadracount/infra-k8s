@@ -15,5 +15,8 @@ data:
   SEED_DEMO: "true"
   # Orígenes desde los que el navegador puede llamar al BFF (port-forward del frontend)
   CORS_ORIGINS: http://localhost:8080
-  # Fase 5: "llm" o "fallback" (parser por reglas, sin LLM)
+  # "fallback": parser por reglas, sin LLM. "llm": usa LLM_PROVIDER (necesita su key en el
+  # Secret; si falla, cae a las reglas). Se activa con scripts/enable-llm.sh
   LLM_MODE: fallback
+  # "groq" (plan gratuito, modelo openai/gpt-oss-120b) o "anthropic" (Claude)
+  LLM_PROVIDER: groq

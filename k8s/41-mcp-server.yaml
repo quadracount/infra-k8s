@@ -50,12 +50,18 @@ spec:
             - name: LLM_MODE
               valueFrom:
                 configMapKeyRef: { name: quadracount-config, key: LLM_MODE }
+            - name: LLM_PROVIDER
+              valueFrom:
+                configMapKeyRef: { name: quadracount-config, key: LLM_PROVIDER }
             - name: INTERNAL_API_KEY
               valueFrom:
                 secretKeyRef: { name: quadracount-secrets, key: INTERNAL_API_KEY }
+            # Keys opcionales: sin ellas, LLM_MODE=fallback sigue funcionando
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef: { name: quadracount-secrets, key: GROQ_API_KEY, optional: true }
             - name: ANTHROPIC_API_KEY
               valueFrom:
-                # Opcional: sin la key, LLM_MODE=fallback sigue funcionando
                 secretKeyRef: { name: quadracount-secrets, key: ANTHROPIC_API_KEY, optional: true }
           readinessProbe:
             httpGet: { path: /health, port: 3001 }

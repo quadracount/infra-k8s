@@ -30,6 +30,9 @@ set -- \
   --from-literal=JWT_SECRET="${JWT_SECRET:-$(rand)}" \
   --from-literal=INTERNAL_API_KEY="${INTERNAL_API_KEY:-$(rand)}"
 
+if [ -n "${GROQ_API_KEY:-}" ]; then
+  set -- "$@" --from-literal=GROQ_API_KEY="$GROQ_API_KEY"
+fi
 if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
   set -- "$@" --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
 fi
