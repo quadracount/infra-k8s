@@ -1,0 +1,53 @@
+name: E2E
+
+# Pruebas e2e del sistema completo: clona los repos de la organización uno al
+# lado del otro, levanta el stack con docker compose y prueba los flujos por
+# GraphQL (scripts/e2e.sh). Usa la rama main de los demás repos.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Para correrlo a mano después de cambiar otro repo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: infra-k8s
+      - uses: actions/checkout@v4
+        with:
+          repository: quadracount/groups-service
+          path: groups-service
+      - uses: actions/checkout@v4
+        with:
+          repository: quadracount/balances-service
+          path: balances-service
+      - uses: actions/checkout@v4
+        with:
+          repository: quadracount/activity-service
+          path: activity-service
+      - uses: actions/checkout@v4
+        with:
+          repository: quadracount/bff-gateway
+          path: bff-gateway
+      - uses: actions/checkout@v4
+        with:
+          repository: quadracount/mcp-server
+          path: mcp-server
+      - uses: actions/checkout@v4
+        with:
+          repository: quadracount/frontend-quadracount
+          path: frontend-quadracount
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: ./scripts/e2e.sh
+        working-directory: infra-k8s

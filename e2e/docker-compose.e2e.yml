@@ -1,0 +1,14 @@
+# Stack aislado para las pruebas e2e (lo usa scripts/e2e.sh). Usa otros puertos
+# para no chocar con el compose de desarrollo ni con un port-forward de Kubernetes.
+services:
+  mongodb:
+    ports: !reset []
+  rabbitmq:
+    # Solo la interfaz web, para revisar la cola en la prueba de resiliencia
+    ports: !override
+      - "127.0.0.1:25672:15672"
+  bff-gateway:
+    ports: !override
+      - "127.0.0.1:23000:3000"
+  frontend-app:
+    ports: !reset []
