@@ -79,6 +79,25 @@ Prueba de resiliencia: `docker compose stop balances-service`, crear otro gasto 
 
 Para empezar de cero: `docker compose down -v && docker compose up -d --build --wait`.
 
+## Pruebas e2e
+
+Prueban el sistema completo, todos los servicios juntos, por GraphQL contra el BFF como lo usa el frontend. Desde `infra-k8s`, con los repos clonados uno al lado del otro y Node 24:
+
+```bash
+./scripts/e2e.sh            # levanta, prueba y borra el stack de pruebas
+KEEP=1 ./scripts/e2e.sh     # lo deja arriba al terminar, para revisarlo
+```
+
+El script levanta un stack **aparte** (proyecto `quadracount-e2e`, puertos 23000 y 25672, base de datos nueva) con `e2e/docker-compose.e2e.yml`, así que no choca con el compose de desarrollo ni con un `port-forward` de Kubernetes. Al terminar lo borra con sus datos.
+
+| Archivo | Qué prueba |
+|---|---|
+| `e2e/01-datos-de-ejemplo.test.mjs` | Los saldos, el plan y el feed del depto de la sección 1 del plan, que pasan por los tres microservicios |
+| `e2e/02-flujos.test.mjs` | Sesión y JWT; un gasto que por RabbitMQ actualiza balances y activity; que nadie vea un grupo ajeno; quitar a alguien con deuda (groups → balances por gRPC), pagar y quitarlo; el texto libre con el mcp-server |
+| `e2e/03-resiliencia.test.mjs` | La prueba de la demo: con balances-service apagado el gasto se guarda, el evento espera en `balances.events` y al volver los saldos se ponen al día |
+
+No necesitan dependencias: usan `node:test` y `fetch` de Node 24. El pipeline `E2E` (`.github/workflows/e2e.yml`) clona los demás repos de la organización (rama `main`) y corre el mismo script en cada cambio de infra-k8s; también se puede lanzar a mano desde la pestaña Actions.
+
 ## Kubernetes (cluster local)
 
 Se probó con **kind** sobre Docker Desktop (Windows 11). También sirve minikube o el Kubernetes de Docker Desktop: `scripts/deploy-local.sh` detecta el contexto de `kubectl`. En Windows, los scripts se ejecutan con Git Bash.
